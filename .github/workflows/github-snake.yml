@@ -1,0 +1,39 @@
+name: Generate contribution snake
+on:
+  schedule:
+    - cron: '41 2 * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: profile-assets-write
+  cancel-in-progress: false
+jobs:
+  snake:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: Platane/snk/svg-only@v3
+        with:
+          github_user_name: maniiverma
+          outputs: |
+            dist/snake-dark.svg?color_snake=%2300e5ff&color_dots=%2326323a,%230b5134,%23147946,%2322b65a,%2300ff41
+            dist/snake-light.svg?color_snake=%2300783f&color_dots=%23dce9e5,%23a4d9bc,%2354b982,%2326975a,%2300783f
+      - name: Refresh README-local snake assets
+        run: |
+          cp dist/*.svg assets/
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add assets/snake-dark.svg assets/snake-light.svg
+          if ! git diff --cached --quiet; then
+            git commit -m 'Refresh contribution snake'
+            git pull --rebase
+            git push
+          fi
+      - name: Publish output branch
+        uses: crazy-max/ghaction-github-pages@v4
+        with:
+          target_branch: output
+          build_dir: dist
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

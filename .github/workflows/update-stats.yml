@@ -1,0 +1,31 @@
+name: Refresh verified GitHub statistics
+on:
+  schedule:
+    - cron: '17 2 * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: profile-assets-write
+  cancel-in-progress: false
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Fetch and generate profile data
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python scripts/update_stats.py
+      - name: Commit updated visuals
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add assets/stats.svg assets/langs.svg assets/trophies.svg assets/activity.svg assets/projects.svg assets/profile-data.json README.md
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m 'Refresh verified profile data'
+          git pull --rebase
+          git push
